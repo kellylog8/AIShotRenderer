@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace AIShotRenderer
@@ -40,21 +39,10 @@ namespace AIShotRenderer
                 depthTarget = new RenderTexture(width, height, 32, RenderTextureFormat.Depth) { filterMode = FilterMode.Point };
                 floatTarget = new RenderTexture(width, height, 0, RenderTextureFormat.RFloat, RenderTextureReadWrite.Linear);
 
-                // 원본 카메라를 건드리지 않도록 복제본으로 렌더링한다.
-                cameraObject = new GameObject("AIShot Depth Camera") { hideFlags = HideFlags.HideAndDontSave };
-                cameraObject.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
-                Camera camera = cameraObject.AddComponent<Camera>();
-                camera.CopyFrom(source);
-                camera.enabled = false;
-                camera.rect = new Rect(0, 0, 1, 1);
-                camera.allowMSAA = false;
-                camera.clearFlags = CameraClearFlags.SolidColor;
                 // URP는 Depth 포맷 타깃에 깊이만 렌더링한다.
-                camera.targetTexture = depthTarget;
-                camera.ResetAspect();
-                UniversalAdditionalCameraData cameraData = camera.GetUniversalAdditionalCameraData();
-                cameraData.renderType = CameraRenderType.Base;
-                cameraData.renderPostProcessing = false;
+                Camera camera = CameraCapture.CreateClone(source, depthTarget);
+                cameraObject = camera.gameObject;
+                camera.clearFlags = CameraClearFlags.SolidColor;
 
                 view = camera.worldToCameraMatrix;
                 projection = camera.projectionMatrix;
@@ -70,7 +58,12 @@ namespace AIShotRenderer
 
                 // 깊이가 제대로 읽혔다면 모든 픽셀이 같을 수 없다. 빈 이미지를 저장하지 않고 멈춘다.
                 if (Array.TrueForAll(depth, value => value == depth[0]))
-                    throw new InvalidOperationException($"깊이를 읽지 못했습니다. 모든 픽셀의 값이 {depth[0]}(으)로 같습니다.");
+                {
+                    float emptyValue = SystemInfo.usesReversedZBuffer ? 0f : 1f;
+                    throw new InvalidOperationException(depth[0] == emptyValue
+                        ? $"'{source.name}' 화면에 아무것도 보이지 않습니다."
+                        : $"깊이를 읽지 못했습니다. 모든 픽셀의 값이 {depth[0]}(으)로 같습니다.");
+                }
 
                 for (int i = 0; i < depth.Length; i++)
                     depth[i] = ToEyeDepth(depth[i], camera.nearClipPlane, camera.farClipPlane, camera.orthographic);

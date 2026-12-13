@@ -15,7 +15,7 @@ Unity 씬의 카메라 시점에서 깊이 이미지를 뽑아 ComfyUI로 보내
 - 단계가 끝날 때마다 `docs/dev-log.md`에 기록한다. "내가 확인·수정한 것"은 사용자가 쓰는 칸이므로 `<!-- 직접 작성 -->`만 남기고 내용을 채우지 않는다
 - 툴 코드는 `Assets/AIShotRenderer/` 아래에만 둔다. `Assets/Starter Assets/`와 `Assets/TutorialInfo/`는 수정하지 않는다
 - 툴을 실행해도 씬과 원본 카메라 설정이 바뀌지 않아야 한다
-- 결과 파일은 `카메라이름_yyyyMMdd_HHmmss_result.png` 형식으로 저장하고 기존 파일을 덮어쓰지 않는다
+- 결과 파일은 `카메라이름_yyyyMMdd_HHmmss_result.png` 형식으로 저장하고 기존 파일을 덮어쓰지 않는다. 같은 샷의 `_camera.png`, `_depth.png`, `_result.json`은 앞부분 이름이 같다
 - Unity 에디터 화면 확인은 사용자가 직접 한다. 컴퓨터 사용(화면 제어)은 쓰지 않고, 열 메뉴·누를 버튼·확인할 내용을 순서대로 안내한다
 
 ## 워크플로 값 위치
@@ -26,12 +26,16 @@ Unity 씬의 카메라 시점에서 깊이 이미지를 뽑아 ComfyUI로 보내
 |---|---|---|---|
 | 입력 이미지 | `91` | LoadImage | `image` |
 | 긍정 프롬프트 | `88:84` | CLIPTextEncode | `text` |
+| 부정 프롬프트 | `88:82` | CLIPTextEncode | `text` |
 | 시드 | `88:106` | KSampler | `seed` |
-| control_strength | `88:87` | AnimaLLLiteApply | `strength` |
+| control_strength | `88:87` | AnimaLLLiteApply | `strength` (노드 허용 -10~10, 권장 1.5) |
+| 적용 구간 | `88:87` | AnimaLLLiteApply | `start_percent`, `end_percent` (권장 0~0.5) |
+| Turbo | `88:115` | PrimitiveBoolean | `value` |
 | 결과 이미지 (읽기) | `46` | SaveImage | 실행 기록의 `outputs["46"].images` |
 
 - JSON에 `control_strength`라는 키는 없다. `88:87`의 `strength`가 그 값이다. `88:109`의 `strength_model`은 LoRA 강도이므로 혼동하지 않는다
-- `88:82`는 부정 프롬프트다. 긍정 프롬프트와 class_type이 같으므로 노드 ID로 구분한다
+- 긍정(`88:84`)과 부정(`88:82`) 프롬프트는 class_type이 같으므로 노드 ID로 구분한다
+- Turbo를 켜면 CFG가 1이 되어 부정 프롬프트가 적용되지 않는다
 - 원본 JSON 파일은 수정하지 않는다. 메모리에서 복사본의 값만 바꿔 보낸다
 - `77`(ImageCompare)도 출력 노드이므로, 결과는 반드시 `46`에서 받는다
 

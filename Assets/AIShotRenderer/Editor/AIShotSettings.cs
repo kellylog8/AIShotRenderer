@@ -31,8 +31,12 @@ namespace AIShotRenderer
         public string workflowPath = "Assets/AIShotRenderer/Workflows/workflow_api.json";
         public NodeInput imageInput = new NodeInput("91", "image");
         public NodeInput promptInput = new NodeInput("88:84", "text");
+        public NodeInput negativePromptInput = new NodeInput("88:82", "text");
         public NodeInput seedInput = new NodeInput("88:106", "seed");
         public NodeInput controlStrengthInput = new NodeInput("88:87", "strength");
+        public NodeInput controlStartInput = new NodeInput("88:87", "start_percent");
+        public NodeInput controlEndInput = new NodeInput("88:87", "end_percent");
+        public NodeInput turboInput = new NodeInput("88:115", "value");
         public string outputNodeId = "46";
 
         [Header("출력")]
